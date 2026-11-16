@@ -383,7 +383,7 @@ def updateValues():
             else:
                 signals[i].yellow-=1
         else:
-            signals[i].red-=1
+            signals[i].red = max(0, signals[i].red - 1)
 
 # Generating vehicles in the simulation
 def generateVehicles():
