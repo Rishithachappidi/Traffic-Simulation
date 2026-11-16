@@ -32,7 +32,10 @@ parser = argparse.ArgumentParser(description='Run the adaptive traffic simulatio
 parser.add_argument('--duration', type=positive_seconds, default=300, help='run time in seconds (default: 300)')
 parser.add_argument('--seed', type=int, help='seed for vehicle generation')
 parser.add_argument('--headless', action='store_true', help='run with SDL dummy video and audio')
+parser.add_argument('--fps', type=int, default=0, help='maximum frames per second; 0 leaves it uncapped')
 options = parser.parse_args()
+if options.fps < 0:
+    parser.error('--fps must be nonnegative')
 vehicle_rng = random.Random(options.seed)
 simTime = options.duration
 timeElapsed = 0
@@ -478,6 +481,7 @@ class Main:
 
     screen = pygame.display.set_mode(screenSize)
     pygame.display.set_caption("SIMULATION")
+    clock = pygame.time.Clock()
 
     # Loading signal images and font
     redSignal = pygame.image.load(str(ASSET_DIR / 'signals/red.png'))
@@ -543,6 +547,8 @@ class Main:
             # vehicle.render(screen)
             vehicle.move()
         pygame.display.update()
+        if options.fps:
+            clock.tick(options.fps)
 
     finish_simulation(thread2, thread3, thread4)
 
