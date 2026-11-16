@@ -56,14 +56,7 @@ busTime = 2.5
 truckTime = 2.5
 ambulanceTime = 1 
 
-# Count of cars at a traffic signal
-noOfCars = 0
-noOfBikes = 0
-noOfBuses =0
-noOfTrucks = 0
-noOfRickshaws = 0
-noOfLanes = 5
-noOfAmbulance = 0
+green_time_divisor = 6  # Preserve the existing duration scale.
 
 # Red signal time at which cars will be detected at a signal
 detectionTime = 5
@@ -296,43 +289,21 @@ def initialize():
     ts4 = TrafficSignal(defaultRed, defaultYellow, defaultGreen, defaultMinimum, defaultMaximum)
     signals.append(ts4)
 
-# Set time according to formula
 def setTime():
-    global noOfCars, noOfBikes, noOfBuses, noOfTrucks, noOfRickshaws, noOfLanes
-    global carTime, busTime, truckTime, rickshawTime, bikeTime
-    global ambulance_lane
+    weights = {
+        'car': carTime, 'bike': bikeTime, 'rickshaw': rickshawTime,
+        'bus': busTime, 'truck': truckTime, 'ambulance': ambulanceTime,
+    }
+    approach = vehicles[directionNumbers[nextGreen]]
+    demand = sum(
+        weights[vehicle.vehicleClass]
+        for lane in range(3)
+        for vehicle in approach[lane]
+        if not vehicle.crossed
+    )
+    green_seconds = math.ceil(demand / green_time_divisor)
+    signals[nextGreen].green = max(defaultMinimum, min(defaultMaximum, green_seconds))
 
-    noOfCars, noOfBuses, noOfTrucks, noOfRickshaws, noOfBikes, noOfAmbulance = 0,0,0,0,0,0
-    for j in range(len(vehicles[directionNumbers[nextGreen]][0])):
-        vehicle = vehicles[directionNumbers[nextGreen]][0][j]
-        if(vehicle.crossed==0):
-            vclass = vehicle.vehicleClass
-            noOfBikes += 1
-    for i in range(1,3):
-        for j in range(len(vehicles[directionNumbers[nextGreen]][i])):
-            vehicle = vehicles[directionNumbers[nextGreen]][i][j]
-            if(vehicle.crossed==0):
-                vclass = vehicle.vehicleClass
-                # print(vclass)
-                if(vclass=='car'):
-                    noOfCars += 1
-                elif(vclass=='bus'):
-                    noOfBuses += 1
-                elif(vclass=='truck'):
-                    noOfTrucks += 1
-                elif(vclass=='rickshaw'):
-                    noOfRickshaws += 1
-                elif(vclass=='ambulance'):
-                    noOfAmbulance += 1
-    
-    greenTime = math.ceil(((noOfCars*carTime) + (noOfRickshaws*rickshawTime) + (noOfBuses*busTime) + (noOfTrucks*truckTime)+ (noOfBikes*bikeTime) + (noOfAmbulance*ambulanceTime))/(noOfLanes+1))
-    
-    if(greenTime<defaultMinimum):
-        greenTime = defaultMinimum
-    elif(greenTime>defaultMaximum):
-        greenTime = defaultMaximum
-        
-    signals[(currentGreen+1)%(noOfSignals)].green = greenTime
 
 def advance_signal():
     global currentGreen, currentYellow, nextGreen
