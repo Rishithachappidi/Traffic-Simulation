@@ -33,9 +33,12 @@ parser.add_argument('--duration', type=positive_seconds, default=300, help='run 
 parser.add_argument('--seed', type=int, help='seed for vehicle generation')
 parser.add_argument('--headless', action='store_true', help='run with SDL dummy video and audio')
 parser.add_argument('--fps', type=int, default=0, help='maximum frames per second; 0 leaves it uncapped')
+parser.add_argument('--spawn-interval', type=float, default=0.75, help='seconds between vehicle spawns')
 options = parser.parse_args()
 if options.fps < 0:
     parser.error('--fps must be nonnegative')
+if not 0 < options.spawn_interval <= threading.TIMEOUT_MAX:
+    parser.error('--spawn-interval must be a positive supported wait time')
 vehicle_rng = random.Random(options.seed)
 simTime = options.duration
 timeElapsed = 0
@@ -429,7 +432,7 @@ def generateVehicles():
             ambulance_lane = lane_number
 
         Vehicle(lane_number, vehicleTypes[vehicle_type], direction_number, directionNumbers[direction_number], will_turn)
-        if simulation_finished.wait(0.75):
+        if simulation_finished.wait(options.spawn_interval):
             return
 
 def simulationTime():
