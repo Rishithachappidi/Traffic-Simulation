@@ -323,38 +323,43 @@ def setTime():
         
     signals[(currentGreen+1)%(noOfSignals)].green = greenTime
 
-def repeat():
+def advance_signal():
     global currentGreen, currentYellow, nextGreen
-    
-    while(signals[currentGreen].green>0):   # while the timer of current green signal is not zero
+
+    while signals[currentGreen].green > 0:
         updateValues()
-        if(signals[(currentGreen+1)%(noOfSignals)].red==detectionTime):    # set time of next green signal 
-            thread = threading.Thread(name="detection",target=setTime, args=())
-            thread.daemon = True
-            thread.start()
-            # setTime()
-        time.sleep(1)
-    currentYellow = 1   # set yellow signal on
+        if signals[nextGreen].red == detectionTime:
+            setTime()
+        if simulation_finished.wait(1):
+            return
+
+    currentYellow = 1
     vehicleCountTexts[currentGreen] = "0"
-    # reset stop coordinates of lanes and vehicles 
-    for i in range(0,3):
-        stops[directionNumbers[currentGreen]][i] = defaultStop[directionNumbers[currentGreen]]
-        for vehicle in vehicles[directionNumbers[currentGreen]][i]:
-            vehicle.stop = defaultStop[directionNumbers[currentGreen]]
-    while(signals[currentGreen].yellow>0):  # while the timer of current yellow signal is not zero
+    approach = directionNumbers[currentGreen]
+    for lane in range(3):
+        stops[approach][lane] = defaultStop[approach]
+        for vehicle in vehicles[approach][lane]:
+            vehicle.stop = defaultStop[approach]
+
+    while signals[currentGreen].yellow > 0:
         updateValues()
-        time.sleep(1)
-    currentYellow = 0   # set yellow signal off
-    
-    # reset all signal times of current signal to default times
+        if simulation_finished.wait(1):
+            return
+
+    currentYellow = 0
     signals[currentGreen].green = defaultGreen
     signals[currentGreen].yellow = defaultYellow
     signals[currentGreen].red = defaultRed
 
-    currentGreen = nextGreen # set next signal as green signal
-    nextGreen = (currentGreen+1)%noOfSignals    # set next green signal
-    signals[nextGreen].red = signals[currentGreen].yellow+signals[currentGreen].green    # set the red time of next to next signal as (yellow time + green time) of next signal
-    repeat()     
+    currentGreen = nextGreen
+    nextGreen = (currentGreen + 1) % noOfSignals
+    signals[nextGreen].red = signals[currentGreen].yellow + signals[currentGreen].green
+
+
+def repeat():
+    while not simulation_finished.is_set():
+        advance_signal()
+
 
 # Print the signal timers on cmd
 def printStatus():                                                                                           
