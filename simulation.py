@@ -31,6 +31,7 @@ def positive_seconds(value):
 parser = argparse.ArgumentParser(description='Run the adaptive traffic simulation.')
 parser.add_argument('--duration', type=positive_seconds, default=300, help='run time in seconds (default: 300)')
 parser.add_argument('--seed', type=int, help='seed for vehicle generation')
+parser.add_argument('--headless', action='store_true', help='run with SDL dummy video and audio')
 options = parser.parse_args()
 vehicle_rng = random.Random(options.seed)
 simTime = options.duration
@@ -88,6 +89,10 @@ rotationAngle = 3
 # Gap between vehicles
 gap = 15    # stopping gap
 gap2 = 20   # moving gap
+
+if options.headless:
+    os.environ['SDL_VIDEODRIVER'] = 'dummy'
+    os.environ['SDL_AUDIODRIVER'] = 'dummy'
 
 import pygame
 
