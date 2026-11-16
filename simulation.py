@@ -1,5 +1,6 @@
 
 import argparse
+import json
 import random
 import math
 import time
@@ -34,6 +35,7 @@ parser.add_argument('--seed', type=int, help='seed for vehicle generation')
 parser.add_argument('--headless', action='store_true', help='run with SDL dummy video and audio')
 parser.add_argument('--fps', type=int, default=0, help='maximum frames per second; 0 leaves it uncapped')
 parser.add_argument('--spawn-interval', type=float, default=0.75, help='seconds between vehicle spawns')
+parser.add_argument('--json', action='store_true', help='print the completed run summary as JSON')
 options = parser.parse_args()
 if options.fps < 0:
     parser.error('--fps must be nonnegative')
@@ -92,6 +94,9 @@ gap2 = 20   # moving gap
 if options.headless:
     os.environ['SDL_VIDEODRIVER'] = 'dummy'
     os.environ['SDL_AUDIODRIVER'] = 'dummy'
+
+if options.json:
+    os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = '1'
 
 import pygame
 
@@ -275,7 +280,7 @@ class Vehicle(pygame.sprite.Sprite):
         
         if self.is_ambulance and self.crossed:
             # Update the global ambulance lane variable
-            print(f"{self.direction} crossed")
+            print(f"{self.direction} crossed", file=sys.stderr if options.json else sys.stdout)
             # write_read("60")
 
 # Initialization of signals with default values
@@ -411,15 +416,26 @@ def simulationTime():
     while not simulation_finished.wait(1):
         timeElapsed += 1
         if(timeElapsed==simTime):
-            totalVehicles = 0
-            print('Vehicle crossings by approach')
-            for i in range(noOfSignals):
-                approach = directionNumbers[i]
-                print(f"{approach}: {vehicles[approach]['crossed']}")
-                totalVehicles += vehicles[directionNumbers[i]]['crossed']
-            print('Total vehicles passed: ',totalVehicles)
-            print('Total time passed: ',timeElapsed)
-            print(f'Throughput: {totalVehicles / timeElapsed:.2f} vehicles/second')
+            crossings = {
+                direction: vehicles[direction]['crossed']
+                for direction in directionNumbers.values()
+            }
+            total = sum(crossings.values())
+            throughput = total / timeElapsed
+            if options.json:
+                print(json.dumps({
+                    'elapsed_seconds': timeElapsed,
+                    'crossings_by_approach': crossings,
+                    'total_crossings': total,
+                    'vehicles_per_second': throughput,
+                }, indent=2))
+            else:
+                print('Vehicle crossings by approach')
+                for direction, count in crossings.items():
+                    print(f'{direction}: {count}')
+                print('Total vehicles passed: ', total)
+                print('Total time passed: ', timeElapsed)
+                print(f'Throughput: {throughput:.2f} vehicles/second')
             simulation_finished.set()
             return
     
