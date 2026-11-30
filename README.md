@@ -1,6 +1,6 @@
 # Adaptive Traffic Simulation
 
-A 4-way traffic intersection simulator built with **Python + Pygame** that dynamically calculates green-signal duration from real-time lane density, and gives automatic priority to ambulances.
+A four-way traffic intersection simulator built with **Python and Pygame**. It adjusts green signal duration based on queued traffic and logs ambulance crossings.
 
 ![Simulation running](output/screenshot_t30.png)
 
@@ -17,15 +17,16 @@ A 4-way traffic intersection simulator built with **Python + Pygame** that dynam
   ```
 
   clamped between a 10s minimum and 60s maximum — busier lanes automatically get more green time, quieter lanes get less.
-- **Ambulance priority hook:** ambulances are tagged (`is_ambulance`) and logged as soon as they cross the stop line, giving the system a real-time signal it can use to interrupt the normal cycle for emergency vehicles.
-- Tracks and displays, per lane, the live count of vehicles that have crossed the intersection, plus a running "Time Elapsed" counter.
-- At the end of the configured `simTime`, prints a summary to the console: total vehicles per lane, total vehicles passed, total time, and vehicles-per-unit-time throughput.
+- **Ambulance detection:** ambulances are tagged (`is_ambulance`) and logged as soon as they cross the stop line.
+- Displays crossing counts for each approach and the elapsed time.
+- When the run reaches its configured duration, it prints crossing counts, elapsed time, and throughput in vehicles per second.
 
 ## Project structure
 
 ```
 Traffic_Simulation/
-├── simulation.py        # Full simulation source (unmodified from the original project)
+├── simulation.py        # Simulation and command-line options
+├── run_simulation.py    # Launcher
 ├── images/               # Vehicle, signal, and background sprites used by the simulator
 │   ├── base.png
 │   ├── signals/          # red.png, yellow.png, green.png
@@ -67,11 +68,12 @@ Traffic_Simulation/
    pip install -r requirements.txt
    ```
    (equivalent to `pip install pygame`). With Python 3.12 active, this installs a prebuilt wheel in seconds — no compiler needed.
-2. Run from inside this folder (the script loads images with relative paths):
+2. From the repository folder, run:
    ```
-   python simulation.py
+   python run_simulation.py
    ```
-3. A window titled **"SIMULATION"** opens showing the intersection. Vehicles spawn automatically, signals cycle automatically — there's nothing to click. Close the window or press `Ctrl+C` to stop early, or let it run to the configured `simTime` (in seconds) for it to auto-close and print the summary stats to the console.
+   You can also pass the full path to `run_simulation.py` from any working directory. The simulator looks for images beside its source file.
+3. A window titled **"SIMULATION"** opens and runs for 300 seconds by default. Press Escape or close the window to stop early. Use `--duration` to set a different run time.
 
 ### Troubleshooting
 
