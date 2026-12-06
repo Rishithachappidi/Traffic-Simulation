@@ -388,7 +388,7 @@ def updateValues():
 # Generating vehicles in the simulation
 def generateVehicles():
     no_a = 0
-    while True:
+    while not simulation_finished.is_set():
         vehicle_type = vehicle_rng.randint(0,5)
         if (vehicle_type==5):
             no_a += 1
@@ -421,12 +421,12 @@ def generateVehicles():
             ambulance_lane = lane_number
 
         Vehicle(lane_number, vehicleTypes[vehicle_type], direction_number, directionNumbers[direction_number], will_turn)
-        time.sleep(0.75)
+        if simulation_finished.wait(0.75):
+            return
 
 def simulationTime():
     global timeElapsed, simTime
-    while(True):
-        time.sleep(1)
+    while not simulation_finished.wait(1):
         timeElapsed += 1
         if(timeElapsed==simTime):
             totalVehicles = 0
@@ -441,6 +441,13 @@ def simulationTime():
             simulation_finished.set()
             return
     
+
+def finish_simulation(*threads):
+    simulation_finished.set()
+    for thread in threads:
+        thread.join()
+    pygame.quit()
+
 
 class Main:
     thread4 = threading.Thread(name="simulationTime",target=simulationTime, args=()) 
@@ -482,7 +489,7 @@ class Main:
             if event.type == pygame.QUIT or (
                 event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
             ):
-                pygame.quit()
+                finish_simulation(thread2, thread3, thread4)
                 sys.exit(0)
 
         screen.blit(background,(0,0))   # display background in simulation
@@ -532,7 +539,7 @@ class Main:
             vehicle.move()
         pygame.display.update()
 
-    pygame.quit()
+    finish_simulation(thread2, thread3, thread4)
 
 Main()
 
